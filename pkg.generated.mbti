@@ -26,6 +26,12 @@ pub(all) suberror ProtocolViolation {
 
 // Types and methods
 #derive(Eq)
+pub(all) enum Action {
+  Send(Int32, Message)
+  Close(Int32)
+}
+
+#derive(Eq)
 pub(all) enum Message {
   Hello(String, Map[String, @json.Json])
   Welcome(Int64, Map[String, @json.Json])
@@ -60,6 +66,26 @@ pub(all) enum Payload {
   Opaque(String)
 }
 pub fn Payload::bytes(Self) -> Bytes raise ProtocolViolation
+
+#derive(Eq)
+pub(all) enum Phase {
+  Fresh
+  Opening
+  Established
+  Closing
+  Closed
+}
+
+pub struct Router {
+  // private fields
+}
+pub fn Router::attach(Self, Int32) -> Unit raise ProtocolViolation
+pub fn Router::detach(Self, Int32) -> Array[Action]
+pub fn Router::new(String, () -> UInt64) -> Self raise ProtocolViolation
+pub fn Router::phase(Self, Int32) -> Phase
+pub fn Router::receive(Self, Int32, String) -> Array[Action]
+pub fn Router::shutdown(Self, Int32) -> Array[Action]
+pub fn Router::violation(Self, Int32) -> Array[Action]
 
 // Type aliases
 pub type Dict = Map[String, @json.Json]
