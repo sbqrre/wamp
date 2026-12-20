@@ -18,6 +18,23 @@ jobs:
           curl --retry 3 -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
           echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
       - run: moon version --all
+      - name: Verify compiler floor, module metadata and vector inventory
+        run: |
+          python3 - <<'PY'
+          import json, re, subprocess, tomllib
+          from pathlib import Path
+          version = subprocess.check_output(['moon', 'version', '--all'], text=True)
+          m = re.search(r'^moonc v?(\d+)\.(\d+)\.(\d+)(?:-([^+\s]+))?', version, re.M)
+          assert m, version
+          base = tuple(map(int, m.groups()[:3]))
+          if base == (1, 0, 0):
+              assert not m[4] or re.fullmatch(r'rc\.?[1-9]\d*', m[4]), version
+          else:
+              assert base > (1, 0, 0), version
+          assert tomllib.loads(Path('moon.mod').read_text()) == json.loads(Path('moon.mod.json').read_text())
+          names = re.findall(r'^test "(official [^"]+)"', Path('official_wbtest.mbt').read_text(), re.M)
+          assert len(names) == len(set(names)) == 98
+          PY
       - run: moon fmt --check
       - run: moon check --deny-warn
       - run: moon test --target all
