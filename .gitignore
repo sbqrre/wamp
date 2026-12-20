@@ -1,0 +1,12 @@
+/_build/
+/target/
+/.mooncakes/
+/.moonagent/
+node_modules/
+.local/
+notes/
+.notes/
+scratch/
+*.log
+.DS_Store
+.vscode/

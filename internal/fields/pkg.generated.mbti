@@ -1,0 +1,21 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "sbqrre/wamp/internal/fields"
+
+import {
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn id(@json.Json) -> Int64?
+
+pub fn invalid_field(Int32, Map[String, @json.Json]) -> String?
+
+pub fn uri(String, strict? : Bool) -> Bool
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits
