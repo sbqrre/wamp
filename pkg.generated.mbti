@@ -1,0 +1,67 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "sbqrre/wamp"
+
+import {
+  "moonbitlang/core/json",
+}
+
+// Values
+pub const MAX_ID : Int64 = 9007199254740992
+
+pub fn binary(Bytes) -> @json.Json
+
+pub fn decode(String) -> Message raise ProtocolViolation
+
+pub fn next_id(Int64) -> Int64 raise ProtocolViolation
+
+pub fn unbinary(@json.Json) -> Bytes raise ProtocolViolation
+
+pub fn valid_uri(String, strict? : Bool) -> Bool
+
+// Errors
+#derive(Eq)
+pub(all) suberror ProtocolViolation {
+  ProtocolViolation(String)
+}
+
+// Types and methods
+#derive(Eq)
+pub(all) enum Message {
+  Hello(String, Map[String, @json.Json])
+  Welcome(Int64, Map[String, @json.Json])
+  Abort(Map[String, @json.Json], String, Payload)
+  Challenge(String, Map[String, @json.Json])
+  Authenticate(String, Map[String, @json.Json])
+  Goodbye(Map[String, @json.Json], String)
+  ErrorReply(Int32, Int64, Map[String, @json.Json], String, Payload)
+  Publish(Int64, Map[String, @json.Json], String, Payload)
+  Published(Int64, Int64)
+  Subscribe(Int64, Map[String, @json.Json], String)
+  Subscribed(Int64, Int64)
+  Unsubscribe(Int64, Int64)
+  Unsubscribed(Int64)
+  Event(Int64, Int64, Map[String, @json.Json], Payload)
+  Call(Int64, Map[String, @json.Json], String, Payload)
+  ResultReply(Int64, Map[String, @json.Json], Payload)
+  Register(Int64, Map[String, @json.Json], String)
+  Registered(Int64, Int64)
+  Unregister(Int64, Int64)
+  Unregistered(Int64)
+  Invocation(Int64, Int64, Map[String, @json.Json], Payload)
+  Yield(Int64, Map[String, @json.Json], Payload)
+}
+pub fn Message::encode(Self) -> String raise ProtocolViolation
+
+#derive(Eq)
+pub(all) enum Payload {
+  Absent
+  Args(Array[@json.Json])
+  Keywords(Array[@json.Json], Map[String, @json.Json])
+  Opaque(String)
+}
+pub fn Payload::bytes(Self) -> Bytes raise ProtocolViolation
+
+// Type aliases
+pub type Dict = Map[String, @json.Json]
+
+// Traits
