@@ -31,6 +31,21 @@ pub(all) enum Action {
   Close(Int32)
 }
 
+pub struct Client {
+  // private fields
+}
+pub fn Client::disconnect(Self) -> Unit
+pub fn Client::join(Self, String) -> Message raise ProtocolViolation
+pub fn Client::leave(Self) -> Message raise ProtocolViolation
+pub fn Client::new() -> Self
+pub fn Client::phase(Self) -> Phase
+pub fn Client::procedure(Self, Int64) -> String?
+pub fn Client::receive(Self, String) -> Reaction
+pub fn Client::request(Self, Request) -> Message raise ProtocolViolation
+pub fn Client::respond(Self, Int64, Payload, error_uri? : String) -> Message raise ProtocolViolation
+pub fn Client::session_id(Self) -> Int64?
+pub fn Client::topic(Self, Int64) -> String?
+
 #derive(Eq)
 pub(all) enum Message {
   Hello(String, Map[String, @json.Json])
@@ -74,6 +89,20 @@ pub(all) enum Phase {
   Established
   Closing
   Closed
+}
+
+pub(all) struct Reaction {
+  received : Message?
+  reply : Message?
+}
+
+pub(all) enum Request {
+  Publish(String, Payload, acknowledge~ : Bool)
+  Subscribe(String)
+  Unsubscribe(Int64)
+  Call(String, Payload)
+  Register(String)
+  Unregister(Int64)
 }
 
 pub struct Router {
