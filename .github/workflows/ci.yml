@@ -22,3 +22,8 @@ jobs:
       - run: moon check --deny-warn
       - run: moon test --target all
       - run: moon build
+      - run: moon check --target js --deny-warn
+      - run: moon build --target js --release
+      - run: npm ci --prefix examples --ignore-scripts
+      - name: Exercise two clients over loopback WebSocket
+        run: node examples/client.mjs --local

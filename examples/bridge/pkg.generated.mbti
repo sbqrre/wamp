@@ -1,0 +1,33 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "sbqrre/wamp/examples/bridge"
+
+import {
+  "sbqrre/wamp",
+}
+
+// Values
+pub fn advance(@wamp.Client, String, Bool, (String) -> Unit) -> String
+
+pub fn attach(@wamp.Router, Int32) -> Unit
+
+pub fn client() -> @wamp.Client
+
+pub fn detach(@wamp.Router, Int32, (Int32, String) -> Unit, (Int32) -> Unit) -> Unit
+
+pub fn dispatch(@wamp.Router, Int32, String, (Int32, String) -> Unit, (Int32) -> Unit) -> Unit
+
+pub fn join(@wamp.Client) -> String
+
+pub fn leave(@wamp.Client) -> String
+
+pub fn router(() -> UInt64) -> @wamp.Router
+
+pub fn transcode(String) -> String
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits
