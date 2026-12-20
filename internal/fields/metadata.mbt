@@ -59,8 +59,12 @@ pub fn invalid_field(code : Int32, d : Map[String, Json]) -> String? {
       } else {
         name is ("broker" | "dealer")
       }
-      if !known || !(role is Object(_)) {
-        return Some("roles")
+      guard known && role is Object(description) else { return Some("roles") }
+      if description.get("features") is Some(value) {
+        guard value is Object(features) &&
+          features.values().all(fn(flag) { flag is (True | False) }) else {
+          return Some("roles.features")
+        }
       }
     }
   }

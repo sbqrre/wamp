@@ -144,7 +144,12 @@ pub fn Client::request(
   ignore(msg.encode())
   self.outgoing = next_id(i)
   if !(req is Publish(_, _, acknowledge=false)) {
-    self.pending[i] = req
+    // Correlation never needs to retain arbitrary application data.
+    self.pending[i] = match req {
+      Call(proc, _) => Call(proc, Absent)
+      Publish(topic, _, acknowledge~) => Publish(topic, Absent, acknowledge~)
+      _ => req
+    }
   }
   msg
 }

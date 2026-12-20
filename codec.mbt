@@ -49,10 +49,30 @@ fn checked(code : Int32, d : Dict) -> Dict raise ProtocolViolation {
 }
 
 ///|
+/// In WAMP JSON a leading NUL marks binary data at any payload depth.
+fn check_binary(value : Json) -> Unit raise ProtocolViolation {
+  match value {
+    String(s) if s.has_prefix("\u{0}") => ignore(unbinary(value))
+    Array(items) =>
+      for item in items {
+        check_binary(item)
+      }
+    Object(fields) =>
+      for item in fields.values() {
+        check_binary(item)
+      }
+    _ => ()
+  }
+}
+
+///|
 fn tail(
   rest : ArrayView[Json],
   envelope~ : Dict = {},
 ) -> Payload raise ProtocolViolation {
+  for item in rest {
+    check_binary(item)
+  }
   match rest {
     [] => Absent
     [Array(xs)] => Args(xs)
