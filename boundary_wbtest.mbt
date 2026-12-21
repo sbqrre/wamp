@@ -188,3 +188,43 @@ test "client shutdown discards late results and never echoes ABORT" {
     d.phase() == Closed,
   )
 }
+
+///|
+test "metadata keys have two namespaces, distinct from application kwargs" {
+  for key in ["", "a", "xy", "_ab", "1key", "BAD-NAME", "x.y", "meta key"] {
+    let opts = "{\"" + key + "\":true}"
+    for
+      frame in [
+        "[32,1," + opts + ",\"topic\"]",
+        "[8,48,1," + opts + ",\"app.fail\"]",
+        "[6," + opts + ",\"app.done\"]",
+      ] {
+      violation(frame, "key")
+    }
+    let d : Dict = Map([])
+    d[key] = true
+    let m : Message = Subscribe(1, d, "topic")
+    let allowed = try {
+      ignore(m.encode())
+      true
+    } catch {
+      _ => false
+    }
+    assert_true(!allowed)
+  }
+  ignore(
+    accepted("[48,1,{\"abc\":0,\"_a09\":null},\"x\",[],{\"A-b\":1,\"\":true}]"),
+  )
+}
+
+///|
+test "WAMP JSON binary markers are not URIs or text metadata" {
+  for
+    frame in [
+      "[32,1,{},\"\\u0000YQ==\"]", "[48,1,{},\"\\u0000!bad\"]", "[1,\"\\u0000YQ==\",{\"roles\":{\"caller\":{}}}]",
+      "[8,48,1,{},\"\\u0000YQ==\"]", "[6,{\"message\":\"\\u0000YQ==\"},\"app.done\"]",
+    ] {
+    violation(frame, "")
+  }
+  ignore(accepted("[48,1,{},\"x\",[\"\\u0000YQ==\"]]"))
+}

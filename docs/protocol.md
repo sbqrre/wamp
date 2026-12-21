@@ -30,7 +30,7 @@
 | `Keywords([1], {"k":2})` | `,[1],{"k":2}` | 位置和关键字参数 |
 | `Keywords([], {"k":2})` | `,[],{"k":2}` | 仅关键字参数 |
 
-解码会保留显式空数组和空字典。字典拒绝重复键。未知 Options 和 Details 字段可往返保留，不改变路由行为。应用二进制数据通过 `binary(bytes)` 和 `unbinary(value)` 转换，NUL 前缀标记 Base64。扩展信封 `Opaque` 仅供编解码检查，`bytes()` 可取其中字节。它不会启用加密、载荷透传或路由器转发。
+解码会保留显式空数组和空字典。字典拒绝重复键。Options 和 Details 的键名须匹配 [WAMP §3.1](https://wamp-proto.org/wamp_latest_ietf.html#name-extensibility) 的命名规则。符合语法的未知字段可往返保留，不改变路由行为。应用二进制数据通过 `binary(bytes)` 和 `unbinary(value)` 转换，NUL 前缀标记 Base64。扩展信封 `Opaque` 仅供编解码检查，`bytes()` 可取其中字节。基础会话未协商载荷透传，收到此类发布即中止会话。JSON 中以 NUL 开头的字节串不能充当 URI。
 
 `valid_uri` 默认校验宽松语法，接受大写、连字符及 Unicode，拒绝空段、空白和 `#`。可用 `strict=true` 检查推荐的小写字母、数字、下划线形式。应用目的地额外禁用首段 `wamp`，协议原因 URI 可使用保留命名空间。
 

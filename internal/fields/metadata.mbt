@@ -1,4 +1,22 @@
 ///|
+/// Only Options and Details use these key grammars. Payload maps are arbitrary.
+fn valid_key(key : String) -> Bool {
+  if key.has_prefix("_") {
+    if key.length() < 4 {
+      return false
+    }
+  } else if key.length() < 3 || key[0] < 97 || key[0] > 122 {
+    return false
+  }
+  key.iter().all(fn(c) { c is ('a'..<='z' | '0'..<='9' | '_') })
+}
+
+///|
+fn text(value : Json) -> Bool {
+  value is String(s) && !s.has_prefix("\u{0}")
+}
+
+///|
 fn forwarding(value : Json) -> Bool {
   guard value is Array(hops) else { return false }
   hops
@@ -7,15 +25,17 @@ fn forwarding(value : Json) -> Bool {
     h is Object(d) &&
     d.get("session") is Some(s) &&
     id(s) is Some(_) &&
-    d.get("authid") is Some(String(_) | Null) &&
-    d.get("authrole") is Some(String(_))
+    d.get("authid") is Some(who) &&
+    (who is Null || text(who)) &&
+    d.get("authrole") is Some(role) &&
+    text(role)
   })
 }
 
 ///|
 fn valid(code : Int32, key : String, value : Json) -> Bool {
   match (code, key) {
-    (1 | 2, "agent") | (3 | 6, "message") => value is String(_)
+    (1 | 2, "agent") | (3 | 6, "message") => text(value)
     (16, "acknowledge" | "exclude_me" | "retain" | "disclose_me")
     | (32, "get_retained")
     | (36, "retained" | "x_acknowledged_delivery")
@@ -31,10 +51,10 @@ fn valid(code : Int32, key : String, value : Json) -> Bool {
       | "exclude_authrole"
       | "eligible_authid"
       | "eligible_authrole",
-    ) => value is Array(a) && a.iter().all(fn(x) { x is String(_) })
+    ) => value is Array(a) && a.iter().all(text)
     (36, "publisher") | (68, "caller") => id(value) is Some(_)
     (36, "publisher_authid" | "publisher_authrole")
-    | (16 | 36, "transaction_hash") => value is String(_)
+    | (16 | 36, "transaction_hash") => text(value)
     (36, "topic") | (68, "procedure") => value is String(s) && uri(s)
     (16 | 32 | 36, "forward_for") => forwarding(value)
     (16 | 36, "enc_algo") =>
@@ -69,6 +89,9 @@ pub fn invalid_field(code : Int32, d : Map[String, Json]) -> String? {
     }
   }
   for key, value in d {
+    if !valid_key(key) {
+      return Some("metadata key")
+    }
     if !valid(code, key, value) {
       return Some(key)
     }

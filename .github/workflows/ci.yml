@@ -44,3 +44,4 @@ jobs:
       - run: npm ci --prefix examples --ignore-scripts
       - name: Exercise two clients over loopback WebSocket
         run: node examples/client.mjs --local
+      - run: node --test examples/transport.test.mjs

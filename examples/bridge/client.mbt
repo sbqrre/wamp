@@ -44,6 +44,7 @@ fn react(
       send(c.leave().encode())
       return "result"
     }
+    Abort(_, _, _) => return "aborted"
     Goodbye(_, _) => return "done"
     _ => return "unexpected frame"
   }
@@ -63,7 +64,9 @@ pub fn advance(
     let frame = reply.encode() catch { _ => return "encode error" }
     send(frame)
   }
-  guard step.received is Some(msg) else { return "invalid frame" }
+  guard step.received is Some(msg) else {
+    return if c.phase() == Closing { "continue" } else { "invalid frame" }
+  }
   react(c, msg, service, send) catch {
     _ => "client error"
   }

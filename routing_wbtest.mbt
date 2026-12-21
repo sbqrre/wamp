@@ -225,3 +225,28 @@ test "uniform bit projection includes endpoints, resamples collisions and bounds
   assert_eq(s, MAX_ID)
   assert_true(route(r, 3, hello) is [Send(_, Abort(_, _, _)), Close(3)])
 }
+
+///|
+test "no opaque publication in a Basic session, even when unacknowledged" {
+  let r = fixture()
+  for i in 1..<=2 {
+    let ack = if i == 1 { "true" } else { "false" }
+    let frame = "[16,1,{\"enc_algo\":\"cryptobox\",\"acknowledge\":" +
+      ack +
+      "},\"topic\",\"\\u0000YQ==\"]"
+    ignore(decode(frame))
+    assert_true(
+      r.receive(i, frame) ==
+      [Send(i, abort_frame("protocol_violation")), Close(i)],
+    )
+    assert_true(r.phase(i) == Closed)
+  }
+}
+
+///|
+test "binary topic is a type violation and cannot create a subscription" {
+  let r = fixture()
+  let out = r.receive(1, "[32,1,{},\"\\u0000YQ==\"]")
+  assert_true(out == [Send(1, abort_frame("protocol_violation")), Close(1)])
+  assert_true(r.topics.is_empty())
+}

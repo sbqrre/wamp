@@ -1,5 +1,8 @@
 ///|
 pub fn uri(s : String, strict~ : Bool = false) -> Bool {
+  if s.has_prefix("\u{0}") {
+    return false
+  }
   let mut empty = true
   for c in s {
     if c == '.' {

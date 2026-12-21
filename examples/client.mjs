@@ -6,7 +6,22 @@ const local = process.argv.includes('--local') ? await serve(0) : null
 const url = 'ws://127.0.0.1:' + (local?.address().port ?? process.env.PORT ?? 8080)
 const active = new Set()
 const seen = new Set()
-const timer = setTimeout(() => { throw new Error('Demo timeout') }, 8000)
+let failed = false
+const timer = setTimeout(() => fail('Demo timeout'), 8000)
+
+// WebSocket.close queues a close frame after pending sends, including ABORT.
+function fail(reason) {
+  if (failed) return
+  failed = true
+  process.exitCode = 1
+  console.error(reason)
+  clearTimeout(timer)
+  local?.close()
+  for (const socket of active) {
+    socket.close()
+    setTimeout(() => socket.terminate(), 1500).unref()
+  }
+}
 
 function connect(service) {
   const ws = new WebSocket(url, protocol)
@@ -14,13 +29,14 @@ function connect(service) {
   active.add(ws)
   const send = frame => ws.send(frame)
   let done = false
+  ws.on('error', error => fail(error.message))
   ws.on('open', () => {
-    if (ws.protocol !== protocol) throw new Error('Subprotocol mismatch')
+    if (ws.protocol !== protocol) return fail('Subprotocol mismatch')
     send(core.join(client))
   })
   ws.on('message', (data, binary) => {
-    if (binary) throw new Error('Expected a JSON text message')
-    const status = core.advance(client, data.toString(), service, send)
+    if (failed) return
+    const status = core.advance(client, binary ? '' : data.toString(), service, send)
     switch (status) {
       case 'continue': break
       case 'ready': connect(false); break
@@ -33,16 +49,17 @@ function connect(service) {
         done = true
         if (!service) finishService()
         break
-      default: throw new Error(status + ' ' + data)
+      default: fail(status)
     }
   })
   ws.on('close', () => {
-    if (!done) throw new Error('Connection closed before GOODBYE')
     active.delete(ws)
+    if (failed) return
+    if (!done) return fail('Connection closed before GOODBYE')
     if (active.size === 0) {
       clearTimeout(timer)
       local?.close()
-      if (seen.size !== 2) throw new Error('Missing EVENT or RESULT')
+      if (seen.size !== 2) return fail('Missing EVENT or RESULT')
       console.log('GOODBYE x 2')
     }
   })

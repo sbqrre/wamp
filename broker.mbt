@@ -37,12 +37,11 @@ fn Router::broker(
       p.require_role("publisher")
       let ack = opts.get("acknowledge") is Some(True)
       let out : Array[Action] = []
-      if !application_uri(topic) || data is Opaque(_) {
-        let reason = if !application_uri(topic) {
-          "invalid_uri"
-        } else {
-          "option_not_allowed"
-        }
+      if data is Opaque(_) {
+        raise ProtocolViolation("opaque publication without negotiation")
+      }
+      if !application_uri(topic) {
+        let reason = "invalid_uri"
         if ack {
           out.push(Send(link, failure(16, i, reason)))
         }

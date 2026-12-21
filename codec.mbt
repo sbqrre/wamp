@@ -112,6 +112,15 @@ fn parse_frame(text : String) -> Message raise ProtocolViolation {
     raise ProtocolViolation("message array")
   }
   let code = tag(kind)
+  // A NUL-prefixed JSON value is a byte string, even when its Base64 is valid.
+  // Only the codec-only encrypted envelope can use bytes as a top-level field.
+  for i, field in fields {
+    if field is String(s) &&
+      s.has_prefix("\u{0}") &&
+      !(i == 3 && (code == 16 || code == 36)) {
+      raise ProtocolViolation("binary in text field")
+    }
+  }
   match (code, fields) {
     (1, [String(realm), Object(d)]) => Hello(realm, checked(code, d))
     (2, [s, Object(d)]) => Welcome(ident(s), checked(code, d))
@@ -125,7 +134,7 @@ fn parse_frame(text : String) -> Message raise ProtocolViolation {
       guard request is (16 | 32 | 34 | 48 | 64 | 66 | 68) else {
         raise ProtocolViolation("request type")
       }
-      ErrorReply(request, ident(i), d, uri(reason), tail(a))
+      ErrorReply(request, ident(i), checked(code, d), uri(reason), tail(a))
     }
     (16, [i, Object(d), String(topic), .. a]) =>
       Publish(ident(i), checked(code, d), topic, tail(a, envelope=d))
