@@ -16,17 +16,17 @@ pub(all) struct Reaction {
 }
 
 ///|
-pub struct Client {
-  priv mut state : Phase
-  priv mut session : Int64?
-  priv mut broker : Bool
-  priv mut dealer : Bool
-  priv mut outgoing : Int64
-  priv mut incoming : Int64
-  priv pending : Map[Int64, Request]
-  priv subscriptions : Map[Int64, String]
-  priv procedures : Map[Int64, String]
-  priv invocations : Map[Int64, Bool]
+struct Client {
+  mut state : Phase
+  mut session : Int64?
+  mut broker : Bool
+  mut dealer : Bool
+  mut outgoing : Int64
+  mut incoming : Int64
+  pending : Map[Int64, Request]
+  subscriptions : Map[Int64, String]
+  procedures : Map[Int64, String]
+  invocations : Map[Int64, Bool]
 }
 
 ///|

@@ -31,9 +31,7 @@ pub(all) enum Action {
   Close(Int32)
 }
 
-pub struct Client {
-  // private fields
-}
+type Client
 pub fn Client::disconnect(Self) -> Unit
 pub fn Client::join(Self, String) -> Message raise ProtocolViolation
 pub fn Client::leave(Self) -> Message raise ProtocolViolation
@@ -105,9 +103,7 @@ pub(all) enum Request {
   Unregister(Int64)
 }
 
-pub struct Router {
-  // private fields
-}
+type Router
 pub fn Router::attach(Self, Int32) -> Unit raise ProtocolViolation
 pub fn Router::detach(Self, Int32) -> Array[Action]
 pub fn Router::new(String, () -> UInt64) -> Self raise ProtocolViolation

@@ -32,13 +32,13 @@ priv struct Peer {
 
 ///|
 /// A single realm. Drive each instance serially, applying actions in order.
-pub struct Router {
-  priv realm : String
-  priv entropy : () -> UInt64
-  priv peers : Map[Int32, Peer]
-  priv topics : Map[String, Int64]
-  priv registrations : Map[String, (Int32, Int64)]
-  priv mut resource : Int64
+struct Router {
+  realm : String
+  entropy : () -> UInt64
+  peers : Map[Int32, Peer]
+  topics : Map[String, Int64]
+  registrations : Map[String, (Int32, Int64)]
+  mut resource : Int64
 }
 
 ///|
