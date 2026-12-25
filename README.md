@@ -84,6 +84,8 @@ GOODBYE x 2
 
 ## 实现与许可
 
+Copyright 2026 sbqrre
+
 本项目独立设计并用 MoonBit 从零实现，未复制上游源码。库、测试逻辑和示例采用 [Apache-2.0](LICENSE)。AI 参与接口设计、实现和测试。
 
 - 协议依据为 [wamp-proto 基础规范](https://github.com/wamp-proto/wamp-proto/tree/6b39f053a6c05e19928cbe9cbf3f553dbe6615f5/rfc/text/basic)。根据[上游声明](https://github.com/wamp-proto/wamp-proto/blob/6b39f053a6c05e19928cbe9cbf3f553dbe6615f5/LEGAL.md)，规范采用 CC BY-SA 3.0，规范内代码示例采用 BSD-2-Clause。
