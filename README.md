@@ -77,8 +77,10 @@ GOODBYE x 2
 | --- | ---: | --- |
 | [official_wbtest.mbt](official_wbtest.mbt) | 98 | 31 条序列化样本的 52 种 JSON 表示、39 条合法原始消息、28 条预期错误 |
 | [boundary_wbtest.mbt](boundary_wbtest.mbt) | 11 | 可选参数组合、URI、整数词法、布尔值、二进制和客户端边界 |
-| [routing_wbtest.mbt](routing_wbtest.mbt) | 13 | 双向回绕、握手、主题成员、顺序、断线清理、交叉调用和请求归属和随机源碰撞 |
+| [routing_wbtest.mbt](routing_wbtest.mbt) | 13 | 双向回绕、握手、主题成员、顺序、断线清理、交叉调用、请求归属和随机源碰撞 |
 | [exchange_test.mbt](exchange_test.mbt) | 4 | 双向 RPC、跨会话错误回复、嵌套二进制和角色特性类型 |
+
+另有 9 项 [WebSocket 回环测试](examples/transport.test.mjs)，由 Node.js 单独运行。6 项服务端测试验证子协议协商、二进制消息、重复 HELLO 和关闭流程。3 项客户端测试验证非法帧处理和收到 ABORT 后静默关闭。
 
 向量测试名中的文件名和从 1 开始的序号对应上游 `samples`。正例核对结构化字段和往返值，有 JSON 字节参考的还要求输出匹配所列编码之一。每条反例必须抛出 `ProtocolViolation` 且诊断包含上游指定字段。
 
