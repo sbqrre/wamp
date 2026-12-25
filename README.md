@@ -4,6 +4,12 @@
 
 用 MoonBit 在同一条连接上订阅事件、发布消息、提供过程和发起 RPC。库提供 WAMP v2 Basic Profile 的 20 种消息、JSON 编解码、客户端和单 Realm 内存路由器。核心只依赖 MoonBit 标准库，不读写网络，也不使用系统时钟。
 
+| 使用场景 | 消息如何流转 | 可运行的验证 |
+| --- | --- | --- |
+| 设备监控 | 网关发布读数，控制台订阅更新，发现异常后在同一会话调用设备自检 | [双客户端示例](#两个客户端一次发布和一次调用)演示先接收事件再取回调用结果 |
+| 异步任务调度 | 调度端提交两次调用，工作节点先完成第二次，路由器按编号将结果交还给对应请求 | [路由测试](routing_wbtest.mbt)覆盖逆序返回和工作节点断线 |
+| 跨语言联调 | 客户端仅用关键字参数调用回显服务，核对返回值及参数位置 | [官方向量](official_wbtest.mbt)和[公开接口测试](exchange_test.mbt)验证线上编码和请求关联 |
+
 例如，只用关键字参数调用 `demo.echo` 时，线上消息是 `[48,1,{},"demo.echo",[],{"answer":42}]`。空数组保留了位置参数的槽位。下面的测试可以直接放进本仓库根目录的 `example_test.mbt` 运行。
 
 ```moonbit
@@ -29,7 +35,7 @@ moon test --target all
 moon build
 ```
 
-当前工具链读取 [moon.mod](moon.mod)。根目录同时提供 [moon.mod.json](moon.mod.json) 元数据镜像，工具链会提示两个清单并存，CI 校验二者内容一致。当前版本可直接克隆构建，尚未发布到 Mooncakes。
+[moon.mod](moon.mod) 是唯一的模块清单。CI 校验模块名称、仓库地址、版本、描述和 README，并比对 LICENSE 与 [Apache-2.0 官方文本](https://www.apache.org/licenses/LICENSE-2.0.txt)的 SHA-256。当前版本可直接克隆构建，尚未发布到 Mooncakes。
 
 ### 两个客户端，一次发布和一次调用
 
@@ -41,7 +47,7 @@ node --test examples/transport.test.mjs
 node examples/client.mjs --local
 ```
 
-最后一条命令在回环地址启动临时 WebSocket 服务。第一个客户端先订阅再注册。第二个客户端发布问候，收到发布确认后，用关键字参数调用回显过程。两个会话完成关闭握手后进程自动退出。
+最后一条命令在回环地址启动临时 WebSocket 服务。第一个客户端订阅 `demo.greeting` 主题并注册 `demo.echo` 过程。第二个客户端发布问候，收到发布确认后，用关键字参数调用回显过程。两个会话完成关闭握手后进程自动退出。
 
 ```text
 EVENT 你好

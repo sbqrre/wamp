@@ -7,21 +7,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
+          package-manager-cache: false
       - name: Install MoonBit
         run: |
           curl --retry 3 -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
           echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
       - run: moon version --all
-      - name: Verify compiler floor, module metadata and vector inventory
+      - name: Verify compiler floor, module metadata, license and vector inventory
         run: |
           python3 - <<'PY'
-          import json, re, subprocess, tomllib
+          import hashlib, re, subprocess, tomllib
           from pathlib import Path
           version = subprocess.check_output(['moon', 'version', '--all'], text=True)
           m = re.search(r'^moonc v?(\d+)\.(\d+)\.(\d+)(?:-([^+\s]+))?', version, re.M)
@@ -31,13 +32,24 @@ jobs:
               assert not m[4] or re.fullmatch(r'rc\.?[1-9]\d*', m[4]), version
           else:
               assert base > (1, 0, 0), version
-          assert tomllib.loads(Path('moon.mod').read_text()) == json.loads(Path('moon.mod.json').read_text())
+          assert not Path('moon.mod.json').exists(), 'Keep moon.mod as the only module manifest'
+          module = tomllib.loads(Path('moon.mod').read_text())
+          assert module['name'] == 'sbqrre/wamp'
+          assert module['repository'] == 'https://github.com/sbqrre/wamp'
+          assert module['version'] and module['description'].strip()
+          assert module['readme'] == 'README.md' and Path(module['readme']).is_file()
+          assert module['license'] == 'Apache-2.0'
+          # https://www.apache.org/licenses/LICENSE-2.0.txt
+          digest = hashlib.sha256(Path('LICENSE').read_bytes()).hexdigest()
+          assert digest == 'cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30', 'Unexpected LICENSE text'
           names = re.findall(r'^test "(official [^"]+)"', Path('official_wbtest.mbt').read_text(), re.M)
           assert len(names) == len(set(names)) == 98
           PY
       - run: moon fmt --check
       - run: moon check --deny-warn
       - run: moon test --target all
+      - name: Run all 98 official WAMP vectors on every backend
+        run: moon test official_wbtest.mbt --target all
       - run: moon build
       - run: moon check --target js --deny-warn
       - run: moon build --target js --release
