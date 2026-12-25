@@ -1,4 +1,23 @@
 ///|
+priv struct Topic {
+  id : Int64
+  members : Map[Int32, Bool]
+}
+
+///|
+fn Router::remove_subscriber(
+  self : Router,
+  topic : String,
+  link : Int32,
+) -> Unit {
+  let group = self.topics[topic]
+  group.members.remove(link)
+  if group.members.is_empty() {
+    self.topics.remove(topic)
+  }
+}
+
+///|
 fn Router::broker(
   self : Router,
   link : Int32,
@@ -14,23 +33,24 @@ fn Router::broker(
       if !exact(opts) {
         return [Send(link, failure(32, i, "option_not_allowed"))]
       }
-      let sub = match self.topics.get(topic) {
-        Some(id) => id
+      let group = match self.topics.get(topic) {
+        Some(existing) => existing
         None => {
-          let id = self.allocate()
-          self.topics[topic] = id
-          id
+          let created : Topic = { id: self.allocate(), members: {}, }
+          self.topics[topic] = created
+          created
         }
       }
-      p.subscriptions[sub] = topic
-      [Send(link, Subscribed(i, sub))]
+      group.members[link] = true
+      p.subscriptions[group.id] = topic
+      [Send(link, Subscribed(i, group.id))]
     }
     Unsubscribe(i, sub) => {
       p.require_role("subscriber")
       guard p.subscriptions.remove_and_get(sub) is Some(topic) else {
         return [Send(link, failure(34, i, "no_such_subscription"))]
       }
-      self.prune(topic, sub)
+      self.remove_subscriber(topic, link)
       [Send(link, Unsubscribed(i))]
     }
     Publish(i, opts, topic, data) => {
@@ -51,12 +71,10 @@ fn Router::broker(
       if ack {
         out.push(Send(link, Published(i, publication)))
       }
-      if self.topics.get(topic) is Some(sub) {
-        for dest, peer in self.peers {
-          if dest != link &&
-            peer.phase == Established &&
-            peer.subscriptions.contains(sub) {
-            out.push(Send(dest, Event(sub, publication, {}, data)))
+      if self.topics.get(topic) is Some(group) {
+        for dest in group.members.keys() {
+          if dest != link && self.phase(dest) == Established {
+            out.push(Send(dest, Event(group.id, publication, {}, data)))
           }
         }
       }

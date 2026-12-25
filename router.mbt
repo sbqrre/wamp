@@ -36,7 +36,8 @@ struct Router {
   realm : String
   entropy : () -> UInt64
   peers : Map[Int32, Peer]
-  topics : Map[String, Int64]
+  sessions : Map[Int64, Int32]
+  topics : Map[String, Topic]
   registrations : Map[String, (Int32, Int64)]
   mut resource : Int64
 }
@@ -48,7 +49,15 @@ pub fn Router::new(
   entropy : () -> UInt64,
 ) -> Router raise ProtocolViolation {
   guard application_uri(realm) else { raise ProtocolViolation("realm") }
-  { realm, entropy, peers: {}, topics: {}, registrations: {}, resource: 1, }
+  {
+    realm,
+    entropy,
+    peers: {},
+    sessions: {},
+    topics: {},
+    registrations: {},
+    resource: 1,
+  }
 }
 
 ///|
@@ -84,7 +93,7 @@ pub fn Router::phase(self : Router, link : Int32) -> Phase {
 fn Router::global_id(self : Router) -> Int64 raise ProtocolViolation {
   for _ in 0..<32 {
     let id = ((self.entropy)() & 0x1fffffffffffffUL).reinterpret_as_int64() + 1
-    if !self.peers.values().any(fn(p) { p.session == id }) {
+    if !self.sessions.contains(id) {
       return id
     }
   }
@@ -121,19 +130,13 @@ fn farewell() -> Message {
 }
 
 ///|
-fn Router::prune(self : Router, topic : String, id : Int64) -> Unit {
-  if !self.peers.values().any(fn(other) { other.subscriptions.contains(id) }) {
-    self.topics.remove(topic)
-  }
-}
-
-///|
 /// Notify transport loss even when no GOODBYE was received.
 pub fn Router::detach(self : Router, link : Int32) -> Array[Action] {
   let out = []
   guard self.peers.remove_and_get(link) is Some(p) else { return out }
-  for id, topic in p.subscriptions {
-    self.prune(topic, id)
+  self.sessions.remove(p.session)
+  for topic in p.subscriptions.values() {
+    self.remove_subscriber(topic, link)
   }
   for proc in p.procedures.values() {
     self.registrations.remove(proc)
@@ -229,6 +232,7 @@ fn Router::step(
       return self.end_session(link, Some(abort_frame("no_such_realm")))
     }
     p.session = self.global_id()
+    self.sessions[p.session] = link
     p.phase = Established
     p.roles = roles
     return [

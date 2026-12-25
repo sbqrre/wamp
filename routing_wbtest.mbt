@@ -250,3 +250,43 @@ test "binary topic is a type violation and cannot create a subscription" {
   assert_true(out == [Send(1, abort_frame("protocol_violation")), Close(1)])
   assert_true(r.topics.is_empty())
 }
+
+///|
+test "topic membership follows sessions across close, link reuse and last unsubscribe" {
+  let r = fixture()
+  for link in [2, 3] {
+    assert_true(
+      route(r, link, Subscribe(1, {}, "sensors")) ==
+      [Send(link, Subscribed(1, 1))],
+    )
+  }
+  let old = r.peers[2].session
+  ignore(r.shutdown(2))
+  assert_true(r.sessions.contains(old))
+  assert_true(
+    route(r, 1, Publish(1, {}, "sensors", Absent))
+    is [Send(3, Event(1, _, _, _))],
+  )
+  assert_true(route(r, 2, farewell()) == [Close(2)])
+  assert_true(!r.sessions.contains(old))
+  r.attach(2)
+  ignore(route(r, 2, Hello("lab", { "roles": { "subscriber": {} } })))
+  assert_true(r.phase(2) == Established)
+  assert_true(
+    route(r, 1, Publish(2, {}, "sensors", Absent))
+    is [Send(3, Event(1, _, _, _))],
+  )
+  assert_true(route(r, 3, Unsubscribe(2, 1)) == [Send(3, Unsubscribed(2))])
+  assert_true(r.topics.is_empty())
+  assert_true(
+    route(r, 2, Subscribe(1, {}, "sensors")) == [Send(2, Subscribed(1, 2))],
+  )
+  assert_true(
+    route(r, 1, Publish(3, {}, "sensors", Absent))
+    is [Send(2, Event(2, _, _, _))],
+  )
+  for link in 1..<=3 {
+    ignore(r.detach(link))
+  }
+  assert_true(r.sessions.is_empty() && r.topics.is_empty())
+}
