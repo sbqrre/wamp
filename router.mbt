@@ -27,7 +27,8 @@ priv struct Peer {
   procedures : Map[Int64, String]
   // A departed caller leaves a tombstone until the callee finishes.
   invocations : Map[Int64, (Int32, Int64)?]
-  calls : Map[Int64, Bool]
+  // Reverse lookup from a CALL to the callee link and INVOCATION number.
+  calls : Map[Int64, (Int32, Int64)]
 }
 
 ///|
@@ -149,11 +150,10 @@ pub fn Router::detach(self : Router, link : Int32) -> Array[Action] {
       }
     }
   }
-  for other in self.peers.values() {
-    for id in other.invocations.keys().to_array() {
-      if other.invocations.get(id) is Some(Some((caller, _))) && caller == link {
-        other.invocations[id] = None
-      }
+  // Leave room for one late reply without retaining the departed caller.
+  for (dest, inv) in p.calls.values() {
+    if self.peers.get(dest) is Some(callee) {
+      callee.invocations[inv] = None
     }
   }
   out

@@ -46,7 +46,7 @@ fn Router::dealer(
       }
       callee.outgoing = next_id(inv)
       callee.invocations[inv] = Some((link, i))
-      p.calls[i] = true
+      p.calls[i] = (dest, inv)
       [Send(dest, Invocation(inv, reg, {}, data))]
     }
     Yield(inv, _, data) | ErrorReply(68, inv, _, _, data) => {

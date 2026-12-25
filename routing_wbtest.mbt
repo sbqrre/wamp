@@ -181,6 +181,41 @@ test "caller loss tolerates late result even on reused link, callee loss cancels
 }
 
 ///|
+test "disconnect isolates crossed calls and identical invocation IDs on distinct callees" {
+  let r = fixture()
+  ignore(route(r, 1, Register(1, {}, "one")))
+  ignore(route(r, 2, Register(1, {}, "two")))
+  ignore(route(r, 3, Register(1, {}, "three")))
+  for (req, proc, dest) in [(2L, "two", 2), (3L, "three", 3)] {
+    guard route(r, 1, Call(req, {}, proc, Absent))
+      is [Send(target, Invocation(1, _, _, _))] else {
+      fail("expected first invocation on each callee")
+    }
+    assert_eq(target, dest)
+  }
+  ignore(route(r, 2, Call(2, {}, "one", Absent)))
+  ignore(route(r, 3, Call(2, {}, "two", Absent)))
+  assert_true(r.detach(1) == [Send(2, failure(48, 2, "cancelled"))])
+  assert_true(r.peers[2].calls.is_empty())
+  // A replacement caller can issue CALL 2 while both old replies are in flight.
+  r.attach(1)
+  ignore(route(r, 1, Hello("lab", { "roles": { "caller": {} } })))
+  ignore(route(r, 1, Call(1, {}, "missing", Absent)))
+  ignore(route(r, 1, Call(2, {}, "two", Absent)))
+  assert_true(route(r, 2, Yield(1, {}, Absent)) == [])
+  assert_true(route(r, 3, ErrorReply(68, 1, {}, "app.late", Absent)) == [])
+  assert_true(
+    route(r, 2, Yield(3, {}, Absent)) == [Send(1, ResultReply(2, {}, Absent))],
+  )
+  assert_true(
+    route(r, 2, Yield(2, {}, Absent)) == [Send(3, ResultReply(2, {}, Absent))],
+  )
+  for peer in r.peers.values() {
+    assert_true(peer.calls.is_empty() && peer.invocations.is_empty())
+  }
+}
+
+///|
 test "strict sequencing, independent wrap at 2^53 and mirrored replies" {
   let r = fixture()
   assert_true(
